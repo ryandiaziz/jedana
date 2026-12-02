@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import Sidebar from './components/layout/Sidebar';
 import { FloatingActionsBar, FloatingActionsProvider } from './components/layout/FloatingActions';
 import PageFallback from './components/common/PageFallback';
 import ToTop from './components/common/ToTop';
-import { RecurringService } from './features/recurring';
 import { AuthProvider, PreferencesProvider } from './context';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -20,13 +19,6 @@ if (import.meta.env.DEV) {
 }
 
 function App() {
-  // Automatically scan and generate due recurring transactions on app boot
-  useEffect(() => {
-    RecurringService.generateDueTransactions().catch((err) => {
-      console.error('Failed to run recurring transaction generator:', err);
-    });
-  }, []);
-
   return (
     <ThemeProvider defaultTheme="dark" storageKey="jedana-theme">
       <AuthProvider>

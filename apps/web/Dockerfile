@@ -16,6 +16,8 @@ COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web
 
 # Build shared package and Vite web app
+ARG GIT_SHA=""
+ENV GIT_SHA=${GIT_SHA}
 RUN npm run build --workspace=@jedana/shared
 RUN npm run build --workspace=apps/web
 

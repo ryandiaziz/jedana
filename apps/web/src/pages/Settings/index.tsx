@@ -11,6 +11,9 @@ export default function Settings() {
   const { user, isLoading, logout } = useAuth();
   const [showResetSyncModal, setShowResetSyncModal] = useState(false);
   const [isResettingSync, setIsResettingSync] = useState(false);
+  const versionLabel = __GIT_SHA__
+    ? `Jedana v${__APP_VERSION__} · ${__GIT_SHA__}`
+    : `Jedana v${__APP_VERSION__}`;
 
   const handleLogout = () => {
     logout();
@@ -80,6 +83,8 @@ export default function Settings() {
             Sign in with Google
           </a>
         </div>
+
+        <p className="text-center text-xs text-muted-foreground font-mono pt-2">{versionLabel}</p>
       </div>
     );
   }
@@ -159,6 +164,8 @@ export default function Settings() {
       <section className="p-5 sm:p-6 bg-card border border-border/80 rounded-2xl shadow-xs">
         <McpInstructions />
       </section>
+
+      <p className="text-center text-xs text-muted-foreground font-mono pt-2">{versionLabel}</p>
 
       <ConfirmModal
         isOpen={showResetSyncModal}
