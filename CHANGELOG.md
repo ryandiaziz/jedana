@@ -5,6 +5,14 @@ Format: Keep a Changelog · Versioning: SemVer.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+### Added
+- Global Show/Hide monetary amounts (Privacy Mode) with `••••••` masking, tap-to-peek (3s auto-hide), `Alt+H` keyboard shortcut, `localStorage` persistence with cross-tab sync, and toggles in the Desktop Sidebar, Mobile page headers, FloatingActionsBar, and Settings > Preferences.
+
+### Security
+- Patched high and critical npm audit advisories (`cross-spawn`, `react-router`, `react-router-dom`) to keep the blocking dependency audit gate green.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
