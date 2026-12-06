@@ -11,7 +11,11 @@ import {
   Minus,
   Copy,
   Search,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
+import PrivacyToggle from '../../components/common/PrivacyToggle';
+import SensitiveAmount from '../../components/common/SensitiveAmount';
 import TransactionForm from '../../features/transactions/components/TransactionForm';
 import { TransactionService, type TransactionWithTags } from '../../features/transactions/services/transaction.service';
 import {
@@ -31,7 +35,7 @@ import { usePreferences } from '../../context';
 import { useFloatingActions, type FloatingAction } from '../../components/layout/FloatingActions';
 
 export default function Dashboard() {
-  const { startDayOfMonth, isMultiWalletEnabled } = usePreferences();
+  const { startDayOfMonth, isMultiWalletEnabled, hideAmounts, toggleHideAmounts } = usePreferences();
   const [showForm, setShowForm] = useState(false);
   const [formType, setFormType] = useState<'INCOME' | 'EXPENSE'>('EXPENSE');
   const [selectedTx, setSelectedTx] = useState<TransactionWithTags | undefined>(undefined);
@@ -97,6 +101,12 @@ export default function Dashboard() {
           ]
         : []),
       {
+        id: 'toggle-privacy',
+        label: hideAmounts ? 'Show Amounts' : 'Hide Amounts',
+        icon: hideAmounts ? <EyeOff size={18} /> : <Eye size={18} />,
+        onSelect: toggleHideAmounts,
+      },
+      {
         id: 'new-transaction',
         label: 'New Transaction',
         icon: <Plus size={18} />,
@@ -105,7 +115,7 @@ export default function Dashboard() {
         desktopOnly: true,
       },
     ],
-    [openNewTransaction, hasValidTransactions, focusSearch]
+    [openNewTransaction, hasValidTransactions, focusSearch, hideAmounts, toggleHideAmounts]
   );
 
   const floatingLeading = useMemo(
@@ -179,14 +189,6 @@ export default function Dashboard() {
 
   const displayTransactions = filteredTransactions !== null ? filteredTransactions : validTransactions;
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
   // Group transactions by Date string (YYYY-MM-DD)
   const groupedTransactions = useMemo(() => {
     const groups: Record<
@@ -250,9 +252,10 @@ export default function Dashboard() {
     <div className="flex flex-col gap-6 md:gap-8 animate-in fade-in duration-500 pb-6">
       {/* Header & Controls */}
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div className="flex flex-col gap-1">
-          {/* Month / Period Stepper Pill */}
-          <div className="inline-flex items-center gap-1.5 bg-card/80 border border-border/80 px-2 py-1 rounded-2xl shadow-xs">
+        <div className="flex flex-col gap-1 w-full md:w-auto">
+          <div className="flex items-center justify-between gap-2">
+            {/* Month / Period Stepper Pill */}
+            <div className="inline-flex items-center gap-1.5 bg-card/80 border border-border/80 px-2 py-1 rounded-2xl shadow-xs">
             <button
               onClick={handlePrevMonth}
               className="w-9 h-9 flex items-center justify-center hover:bg-muted active:scale-90 rounded-xl transition-all text-muted-foreground hover:text-foreground cursor-pointer"
@@ -304,6 +307,8 @@ export default function Dashboard() {
               <ChevronRight size={18} />
             </button>
           </div>
+          <PrivacyToggle className="md:hidden shrink-0" />
+          </div>
           <p className="text-muted-foreground text-xs font-medium pl-1">
             {isMultiWalletEnabled ? 'Cash flow overview across all wallets' : 'Cash flow overview'}
             {!isCalendarMonth && ` (Cycle start: ${startDayOfMonth})`}
@@ -340,7 +345,7 @@ export default function Dashboard() {
                 net >= 0 ? "text-foreground" : "text-destructive"
               )}
             >
-              {formatCurrency(net)}
+              <SensitiveAmount amount={net} />
             </span>
 
             {/* Delta vs Previous Period */}
@@ -348,12 +353,12 @@ export default function Dashboard() {
               {netDelta > 0 ? (
                 <span className="inline-flex items-center gap-1 font-bold text-success bg-success/15 px-2 py-0.5 rounded-md">
                   <TrendingUp size={12} />
-                  +{formatCurrency(netDelta)}
+                  <SensitiveAmount amount={netDelta} prefix="+" />
                 </span>
               ) : netDelta < 0 ? (
                 <span className="inline-flex items-center gap-1 font-bold text-destructive bg-destructive/15 px-2 py-0.5 rounded-md">
                   <TrendingDown size={12} />
-                  -{formatCurrency(Math.abs(netDelta))}
+                  <SensitiveAmount amount={netDelta} absolute prefix="-" />
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-md">
@@ -376,7 +381,7 @@ export default function Dashboard() {
           </div>
           <div className="mt-2.5">
             <span className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight font-mono font-tabular text-success truncate block">
-              {formatCurrency(income)}
+              <SensitiveAmount amount={income} />
             </span>
 
             {/* Delta vs Previous Period */}
@@ -409,7 +414,7 @@ export default function Dashboard() {
           </div>
           <div className="mt-2.5">
             <span className="text-lg sm:text-xl md:text-2xl font-bold tracking-tight font-mono font-tabular text-destructive truncate block">
-              {formatCurrency(expense)}
+              <SensitiveAmount amount={expense} />
             </span>
 
             {/* Delta vs Previous Period: note that lower expense is positive (green)! */}
@@ -495,8 +500,16 @@ export default function Dashboard() {
                     {group.label}
                   </h4>
                   <div className="flex gap-2 text-[11px] font-mono font-tabular font-medium bg-muted/60 px-2 py-0.5 rounded-lg border border-border/40">
-                    {group.income > 0 && <span className="text-success">+{formatCurrency(group.income)}</span>}
-                    {group.expense > 0 && <span className="text-muted-foreground">-{formatCurrency(group.expense)}</span>}
+                    {group.income > 0 && (
+                      <span className="text-success">
+                        <SensitiveAmount amount={group.income} prefix="+" />
+                      </span>
+                    )}
+                    {group.expense > 0 && (
+                      <span className="text-muted-foreground">
+                        <SensitiveAmount amount={group.expense} prefix="-" />
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -567,8 +580,7 @@ export default function Dashboard() {
                             tx.type === 'INCOME' ? "text-success" : "text-foreground"
                           )}
                         >
-                          {tx.type === 'INCOME' ? '+' : '-'}
-                          {formatCurrency(tx.amount)}
+                          <SensitiveAmount amount={tx.amount} prefix={tx.type === 'INCOME' ? '+' : '-'} />
                         </div>
 
                         <button
@@ -629,8 +641,7 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="font-bold text-base md:text-lg line-through text-muted-foreground ml-3 md:ml-4">
-                  {tx.type === 'INCOME' ? '+' : '-'}
-                  {formatCurrency(tx.amount)}
+                  <SensitiveAmount amount={tx.amount} prefix={tx.type === 'INCOME' ? '+' : '-'} />
                 </div>
               </div>
             ))}

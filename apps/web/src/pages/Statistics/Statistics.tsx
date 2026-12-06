@@ -5,12 +5,28 @@ import { exportTransactionsToCSV } from '../../features/transactions/services/ex
 import { TopPayees } from '../../features/transactions/components/TopPayees';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { cn } from '../../utils/cn';
-import { Filter, PieChart as PieIcon, BarChart3, Download } from 'lucide-react';
+import { Filter, PieChart as PieIcon, BarChart3, Download, Eye, EyeOff } from 'lucide-react';
 import { usePreferences } from '../../context';
 import { getCycleRange, getCurrentCycleDate } from '../../utils/dateCycle';
+import { formatCurrency, MASKED_AXIS_TICK } from '../../utils/currency';
+import PrivacyToggle from '../../components/common/PrivacyToggle';
+import { useFloatingActions, type FloatingAction } from '../../components/layout/FloatingActions';
 
 export default function Statistics() {
-  const { startDayOfMonth, isMultiWalletEnabled } = usePreferences();
+  const { startDayOfMonth, isMultiWalletEnabled, hideAmounts, toggleHideAmounts } = usePreferences();
+
+  const floatingActions = useMemo<FloatingAction[]>(
+    () => [
+      {
+        id: 'toggle-privacy',
+        label: hideAmounts ? 'Show Amounts' : 'Hide Amounts',
+        icon: hideAmounts ? <EyeOff size={18} /> : <Eye size={18} />,
+        onSelect: toggleHideAmounts,
+      },
+    ],
+    [hideAmounts, toggleHideAmounts]
+  );
+  useFloatingActions(floatingActions);
   const [period, setPeriod] = useState<'MONTH' | 'YEAR' | 'ALL'>('MONTH');
   const [currentDate, setCurrentDate] = useState(() =>
     getCurrentCycleDate(new Date(), startDayOfMonth)
@@ -68,10 +84,6 @@ export default function Statistics() {
     const typeSuffix = typeFilter.toLowerCase();
     const filename = `jedana-transactions-${periodSuffix}-${typeSuffix}.csv`;
     exportTransactionsToCSV(validTransactions, { filename, walletMap });
-  };
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
   };
 
   // --- Data for Donut Chart (Group by Tag) ---
@@ -147,11 +159,15 @@ export default function Statistics() {
   return (
     <div className="flex flex-col gap-6 md:gap-8 animate-in fade-in duration-500 pb-6">
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">Financial Statistics</h2>
-          <p className="text-muted-foreground text-xs sm:text-sm font-medium">Visual cash flow and expense breakdown</p>
+        <div className="flex items-start justify-between gap-3 w-full sm:w-auto">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-2xl md:text-3xl font-extrabold tracking-tight">Financial Statistics</h2>
+            <p className="text-muted-foreground text-xs sm:text-sm font-medium">Visual cash flow and expense breakdown</p>
+          </div>
+          <PrivacyToggle className="sm:hidden shrink-0" />
         </div>
         <div className="flex items-center flex-wrap gap-2">
+          <PrivacyToggle className="hidden sm:inline-flex md:hidden shrink-0" />
           {validTransactions.length > 0 && (
             <button
               onClick={handleExportCSV}
@@ -282,7 +298,7 @@ export default function Statistics() {
                     ))}
                   </Pie>
                   <Tooltip 
-                    formatter={(value: unknown) => formatCurrency(Number(value) || 0)}
+                    formatter={(value: unknown) => formatCurrency(Number(value) || 0, { hide: hideAmounts })}
                     contentStyle={{ 
                       borderRadius: '12px', 
                       border: '1px solid var(--color-border)', 
@@ -320,11 +336,11 @@ export default function Statistics() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
-                    tickFormatter={(value) => `${(value / 1000)}k`}
+                    tickFormatter={(value) => (hideAmounts ? MASKED_AXIS_TICK : `${value / 1000}k`)}
                     width={55}
                   />
                   <Tooltip 
-                    formatter={(value: unknown, name: unknown) => [formatCurrency(Number(value) || 0), name === 'income' ? 'Income' : 'Expense']}
+                    formatter={(value: unknown, name: unknown) => [formatCurrency(Number(value) || 0, { hide: hideAmounts }), name === 'income' ? 'Income' : 'Expense']}
                     contentStyle={{ 
                       borderRadius: '12px', 
                       border: '1px solid var(--color-border)', 

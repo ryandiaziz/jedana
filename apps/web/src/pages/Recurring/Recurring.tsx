@@ -2,11 +2,15 @@ import { useState, useMemo, useCallback } from 'react';
 import { RecurringService, RecurringCard, RecurringForm } from '../../features/recurring';
 import { type RecurringTransaction } from '@jedana/shared';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
-import { Repeat, Plus, Play, CheckCircle2, ArrowDown, ArrowUp } from 'lucide-react';
+import { Repeat, Plus, Play, CheckCircle2, ArrowDown, ArrowUp, Eye, EyeOff } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { usePreferences } from '../../context';
+import PrivacyToggle from '../../components/common/PrivacyToggle';
+import SensitiveAmount from '../../components/common/SensitiveAmount';
 import { useFloatingActions } from '../../components/layout/FloatingActions';
 
 export default function Recurring() {
+  const { hideAmounts, toggleHideAmounts } = usePreferences();
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState<RecurringTransaction | undefined>(undefined);
   const [deletingRuleId, setDeletingRuleId] = useState<string | null>(null);
@@ -20,8 +24,14 @@ export default function Recurring() {
   }, []);
 
   useFloatingActions(useMemo(() => [
+    {
+      id: 'toggle-privacy',
+      label: hideAmounts ? 'Show Amounts' : 'Hide Amounts',
+      icon: hideAmounts ? <EyeOff size={18} /> : <Eye size={18} />,
+      onSelect: toggleHideAmounts,
+    },
     { id: 'new-rule', label: 'New Rule', icon: <Plus size={18} />, onSelect: openNewRule, primary: true, desktopOnly: true },
-  ], [openNewRule]));
+  ], [openNewRule, hideAmounts, toggleHideAmounts]));
 
   const rawRules = RecurringService.useRecurringTransactions();
   const rules = useMemo(() => rawRules || [], [rawRules]);
@@ -80,31 +90,27 @@ export default function Recurring() {
     setDeletingRuleId(id);
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
   return (
     <div className="flex flex-col gap-6 md:gap-8 animate-in fade-in duration-500 pb-6">
       {/* Header */}
       <header className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Repeat size={20} />
-            </div>
-            Recurring Transactions
-          </h1>
-          <p className="text-muted-foreground text-xs sm:text-sm font-medium">
-            Automate routine income and expenses with offline-first auto generation
-          </p>
+        <div className="flex items-start justify-between gap-3 w-full sm:w-auto">
+          <div className="flex flex-col gap-1">
+            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground flex items-center gap-3">
+              <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
+                <Repeat size={20} />
+              </div>
+              Recurring Transactions
+            </h1>
+            <p className="text-muted-foreground text-xs sm:text-sm font-medium">
+              Automate routine income and expenses with offline-first auto generation
+            </p>
+          </div>
+          <PrivacyToggle className="sm:hidden shrink-0" />
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          <PrivacyToggle className="hidden sm:inline-flex md:hidden shrink-0" />
           <button
             type="button"
             onClick={handleManualGenerate}
@@ -162,7 +168,7 @@ export default function Recurring() {
           </div>
           <div className="mt-2">
             <span className="text-base sm:text-xl font-bold font-mono font-tabular text-success truncate block">
-              {formatCurrency(estMonthlyIncome)}
+              <SensitiveAmount amount={estMonthlyIncome} />
             </span>
             <span className="text-[10px] text-muted-foreground">/ month</span>
           </div>
@@ -180,7 +186,7 @@ export default function Recurring() {
           </div>
           <div className="mt-2">
             <span className="text-base sm:text-xl font-bold font-mono font-tabular text-destructive truncate block">
-              {formatCurrency(estMonthlyExpense)}
+              <SensitiveAmount amount={estMonthlyExpense} />
             </span>
             <span className="text-[10px] text-muted-foreground">/ month</span>
           </div>

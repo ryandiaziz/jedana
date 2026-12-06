@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AlertTriangle, X, TrendingUp } from 'lucide-react';
+import SensitiveAmount from '../../../../components/common/SensitiveAmount';
 import { db } from '../../../../db/db';
 import {
   detectSpendingAnomalies,
@@ -41,14 +42,6 @@ export function SpendingAnomalyAlert() {
     }
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
   return (
     <div
       role="alert"
@@ -84,11 +77,11 @@ export function SpendingAnomalyAlert() {
               <span className="font-semibold">
                 Recorded:{' '}
                 <span className="font-mono font-tabular font-bold text-amber-700 dark:text-amber-300">
-                  {formatCurrency(currentAnomaly.amount)}
+                  <SensitiveAmount amount={currentAnomaly.amount} />
                 </span>{' '}
                 (vs avg{' '}
                 <span className="font-mono font-tabular text-muted-foreground">
-                  {formatCurrency(currentAnomaly.baselineAmount)}
+                  <SensitiveAmount amount={currentAnomaly.baselineAmount} />
                 </span>
                 )
               </span>

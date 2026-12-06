@@ -3,6 +3,7 @@ import { BudgetService, type TagBudgetProgress } from '../../services/budget.ser
 import BudgetCard from '../BudgetCard/BudgetCard';
 import BudgetForm from '../BudgetForm/BudgetForm';
 import { ConfirmModal } from '../../../../components/common/ConfirmModal';
+import SensitiveAmount from '../../../../components/common/SensitiveAmount';
 import { Target, Plus, AlertCircle, CheckCircle2 } from 'lucide-react';
 
 interface BudgetOverviewProps {
@@ -28,14 +29,6 @@ export default function BudgetOverview({ startDate, endDate, periodLabel }: Budg
     setDeletingBudgetId(budgetId);
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
-
   return (
     <section className="flex flex-col gap-3 md:gap-4">
       {/* Section Header */}
@@ -55,9 +48,9 @@ export default function BudgetOverview({ startDate, endDate, periodLabel }: Budg
             </div>
             {items.length > 0 && (
               <p className="text-xs text-muted-foreground mt-0.5">
-                Total Budget: <span className="font-mono font-tabular font-semibold text-foreground">{formatCurrency(totalLimit)}</span>
+                Total Budget: <span className="font-mono font-tabular font-semibold text-foreground"><SensitiveAmount amount={totalLimit} /></span>
                 {' • '}
-                Spent: <span className="font-mono font-tabular font-semibold text-foreground">{formatCurrency(totalSpent)}</span>
+                Spent: <span className="font-mono font-tabular font-semibold text-foreground"><SensitiveAmount amount={totalSpent} /></span>
               </p>
             )}
           </div>

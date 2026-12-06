@@ -1,16 +1,21 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { isEditableTarget } from '../utils/currency';
 
 interface PreferencesContextType {
   startDayOfMonth: number;
   setStartDayOfMonth: (day: number) => void;
   isMultiWalletEnabled: boolean;
   setIsMultiWalletEnabled: (enabled: boolean) => void;
+  hideAmounts: boolean;
+  setHideAmounts: (hide: boolean) => void;
+  toggleHideAmounts: () => void;
 }
 
 const CYCLE_START_DAY_KEY = 'jedana-cycle-start-day';
 const FINANCIAL_MONTH_STORAGE_KEY = 'jedana_financial_month_start_day';
 const FINANCIAL_MONTH_CHANGED_EVENT = 'jedana_financial_month_changed';
 const MULTI_WALLET_KEY = 'jedana-multi-wallet-enabled';
+const HIDE_AMOUNTS_KEY = 'jedana-hide-amounts';
 
 const PreferencesContext = createContext<PreferencesContextType | undefined>(undefined);
 
@@ -29,6 +34,10 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     return saved === 'true';
   });
 
+  const [hideAmounts, setHideAmountsState] = useState<boolean>(() => {
+    return localStorage.getItem(HIDE_AMOUNTS_KEY) === 'true';
+  });
+
   const setStartDayOfMonth = (day: number) => {
     const clamped = Math.max(1, Math.min(28, Math.floor(day)));
     setStartDayState(clamped);
@@ -44,6 +53,19 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     localStorage.setItem(MULTI_WALLET_KEY, String(enabled));
   };
 
+  const setHideAmounts = useCallback((hide: boolean) => {
+    setHideAmountsState(hide);
+    localStorage.setItem(HIDE_AMOUNTS_KEY, String(hide));
+  }, []);
+
+  const toggleHideAmounts = useCallback(() => {
+    setHideAmountsState((prev) => {
+      const next = !prev;
+      localStorage.setItem(HIDE_AMOUNTS_KEY, String(next));
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     // Sync across tabs/windows or custom events
     const handleStorage = (e: StorageEvent) => {
@@ -55,6 +77,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       }
       if (e.key === MULTI_WALLET_KEY && e.newValue !== null) {
         setIsMultiWalletEnabledState(e.newValue === 'true');
+      }
+      if (e.key === HIDE_AMOUNTS_KEY) {
+        setHideAmountsState(e.newValue === 'true');
       }
     };
 
@@ -73,6 +98,18 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
     };
   }, [startDayOfMonth]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'h' && !isEditableTarget(e.target)) {
+        e.preventDefault();
+        toggleHideAmounts();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [toggleHideAmounts]);
+
   return (
     <PreferencesContext.Provider
       value={{
@@ -80,6 +117,9 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
         setStartDayOfMonth,
         isMultiWalletEnabled,
         setIsMultiWalletEnabled,
+        hideAmounts,
+        setHideAmounts,
+        toggleHideAmounts,
       }}
     >
       {children}
