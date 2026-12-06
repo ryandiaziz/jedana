@@ -22,6 +22,9 @@ describe('createMcpRateLimiter', () => {
       setHeader,
       status,
       json,
+      mockSetHeader: setHeader,
+      mockStatus: status,
+      mockJson: json,
     };
     return res as unknown as Response & {
       headers: Record<string, string>;
@@ -30,6 +33,9 @@ describe('createMcpRateLimiter', () => {
       setHeader: jest.Mock;
       status: jest.Mock;
       json: jest.Mock;
+      mockSetHeader: jest.Mock;
+      mockStatus: jest.Mock;
+      mockJson: jest.Mock;
     };
   }
 
@@ -48,7 +54,7 @@ describe('createMcpRateLimiter', () => {
       const next = jest.fn();
       limiter(req, res, next);
       expect(next).toHaveBeenCalledTimes(1);
-      expect(res.status).not.toHaveBeenCalled();
+      expect(res.mockStatus).not.toHaveBeenCalled();
     }
   });
 
@@ -73,9 +79,9 @@ describe('createMcpRateLimiter', () => {
     limiter(req, res121, next121);
 
     expect(next121).not.toHaveBeenCalled();
-    expect(res121.status).toHaveBeenCalledWith(429);
-    expect(res121.setHeader).toHaveBeenCalledWith('Retry-After', '60');
-    expect(res121.json).toHaveBeenCalledWith({
+    expect(res121.mockStatus).toHaveBeenCalledWith(429);
+    expect(res121.mockSetHeader).toHaveBeenCalledWith('Retry-After', '60');
+    expect(res121.mockJson).toHaveBeenCalledWith({
       error: 'Too many requests',
       retryAfterSeconds: 60,
     });
