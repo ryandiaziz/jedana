@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Store, ChevronDown, ChevronUp } from 'lucide-react';
 import type { TransactionWithTags } from '../../services/transaction.service';
+import SensitiveAmount from '../../../../components/common/SensitiveAmount';
 import { cn } from '../../../../utils/cn';
 
 interface TopPayeesProps {
@@ -37,14 +38,6 @@ export function TopPayees({ transactions, title = 'Top Merchants & Payees', type
   }, [transactions]);
 
   const displayedList = showAll ? list : list.slice(0, 5);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   if (list.length === 0) {
     return (
@@ -117,7 +110,7 @@ export function TopPayees({ transactions, title = 'Top Merchants & Payees', type
                 {/* Right: Amount & % */}
                 <div className="flex flex-col items-end shrink-0">
                   <span className="text-sm font-bold font-mono font-tabular text-foreground">
-                    {formatCurrency(item.amount)}
+                    <SensitiveAmount amount={item.amount} />
                   </span>
                   <span className="text-[11px] font-mono font-tabular text-muted-foreground">
                     {percentage.toFixed(1)}% of total

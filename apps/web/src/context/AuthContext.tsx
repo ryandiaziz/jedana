@@ -4,6 +4,7 @@ import { db } from '../db/db';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { LogOut } from 'lucide-react';
 import { AuthContext, type User } from './authContextInstance';
+import { RecurringService } from '../features/recurring';
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -12,7 +13,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   useEffect(() => {
-    // Check if user is logged in
+    // Check if user is logged in and sync before generating due recurring transactions
     fetch('/api/auth/me')
       .then(res => {
         if (res.ok) {
@@ -25,10 +26,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         syncService.setAuthenticated(true);
         // Automatically sync data upon successful auth detection
         syncService.start();
-        syncService.syncAll();
+        setIsLoading(false);
+        return syncService.syncAll();
       })
-      .catch(() => setUser(null))
-      .finally(() => setIsLoading(false));
+      .catch(() => {
+        setUser(null);
+        setIsLoading(false);
+      })
+      .finally(() => {
+        RecurringService.generateDueTransactions().catch((err) => {
+          console.error('Failed to run recurring transaction generator:', err);
+        });
+      });
   }, []);
 
   const logout = () => {

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type RecurringTransaction } from '../../../db/db';
+import { deterministicUuid } from '../../../utils/deterministicUuid';
 import { TransactionService } from '../../transactions/services/transaction.service';
 
 export interface CreateRecurringInput {
@@ -209,23 +210,30 @@ export const RecurringService = {
         dueTimestamps.sort((a, b) => a - b);
 
         for (const ts of dueTimestamps) {
-          // Check if a non-deleted transaction already exists for this recurring instance
-          // (matching date, walletId, type, amount, note)
-          const existing = await db.transactions
-            .where('date')
-            .equals(ts)
-            .filter(
-              (t) =>
-                !t.isDeleted &&
-                t.walletId === rule.walletId &&
-                t.type === rule.type &&
-                t.amount === rule.amount &&
-                t.note === rule.note
-            )
-            .first();
+          const d = new Date(ts);
+          const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const deterministicId = deterministicUuid(`recurring:${rule.id}:${dateKey}`);
+
+          const existingById = await db.transactions.get(deterministicId);
+          // Fallback check for legacy pre-fix transactions that used random UUIDs
+          const existing = existingById
+            ? existingById
+            : await db.transactions
+                .where('date')
+                .equals(ts)
+                .filter(
+                  (t) =>
+                    !t.isDeleted &&
+                    t.walletId === rule.walletId &&
+                    t.type === rule.type &&
+                    t.amount === rule.amount &&
+                    t.note === rule.note
+                )
+                .first();
 
           if (!existing) {
             await TransactionService.addTransaction({
+              id: deterministicId,
               walletId: rule.walletId,
               type: rule.type,
               amount: rule.amount,

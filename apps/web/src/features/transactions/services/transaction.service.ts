@@ -1,9 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Transaction, type Tag, type TransactionTag } from '../../../db/db';
+import { deterministicUuid } from '../../../utils/deterministicUuid';
 
 export type TransactionWithTags = Transaction & { tags: Tag[] };
 
 export interface TransactionInput {
+  id?: string;
   walletId?: string;
   type: 'INCOME' | 'EXPENSE';
   amount: number;
@@ -84,7 +86,7 @@ async function reconcileTags(txId: string, rawTagNames: string[], timestamp: num
     const existing = existingLinkMap.get(tag.id!);
     if (!existing) {
       await db.transaction_tags.add({
-        id: crypto.randomUUID(),
+        id: deterministicUuid(`tx-tag:${txId}:${tag.id!}`),
         transactionId: txId,
         tagId: tag.id!,
         createdAt: timestamp,
@@ -142,7 +144,7 @@ export const TransactionService = {
     return await db.transaction('rw', [db.wallets, db.transactions, db.tags, db.transaction_tags], async () => {
       const now = Date.now();
       const targetWalletId = await ensureTargetWalletId(data.walletId, now);
-      const txId = crypto.randomUUID();
+      const txId = data.id ?? crypto.randomUUID();
 
       await db.transactions.add({
         id: txId,

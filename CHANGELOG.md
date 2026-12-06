@@ -5,7 +5,10 @@ Format: Keep a Changelog · Versioning: SemVer.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-02
+
 ### Added
+- App version and build commit SHA indicator at the bottom of Settings.
 - Floating quick-action header (new transaction, search, previous/next period) and a back-to-top
   button on every scrolling page; respects `prefers-reduced-motion` and keyboard navigation.
 - Offline-first ledger: wallets (envelope budgeting), income/expense transactions, multi-tag,
@@ -36,3 +39,4 @@ Format: Keep a Changelog · Versioning: SemVer.
 
 ### Fixed
 - Logout no longer leaves a stale sync cursor behind.
+- Recurring transactions no longer duplicate when accessed from multiple devices (deterministic UUIDs for recurring transactions & tag links, plus running due-transaction generation after initial sync).

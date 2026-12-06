@@ -152,6 +152,7 @@ describe('RecurringService', () => {
       frequency: 'MONTHLY',
       dayOfMonth: 1,
       startDate: targetDate - 1000,
+      endDate: targetDate,
       isActive: true,
       isDeleted: false,
       createdAt: targetDate,
@@ -195,6 +196,7 @@ describe('RecurringService', () => {
       frequency: 'MONTHLY',
       dayOfMonth: 1,
       startDate: targetDate - 1000,
+      endDate: targetDate,
       isActive: true,
       isDeleted: false,
       createdAt: targetDate,
@@ -207,5 +209,109 @@ describe('RecurringService', () => {
     const txs = await db.transactions.filter((t) => t.note === 'Bayar Kos Bulanan').toArray();
     expect(txs.length).toBe(1);
     expect(txs[0].isVoided).toBe(true);
+  });
+
+  it('should generate identical deterministic transaction and transaction_tag IDs across two independent devices', async () => {
+    const startDate = new Date(2026, 10, 1, 9, 0, 0, 0).getTime(); // Nov 1, 2026
+    const seedDevice = async () => {
+      await db.wallets.add({
+        id: 'w-shared',
+        name: 'Dompet Bersama',
+        isDeleted: false,
+        createdAt: startDate,
+      });
+      await db.tags.add({
+        id: 'tag-kos',
+        name: 'Kos',
+        isArchived: false,
+        isDeleted: false,
+        createdAt: startDate,
+      });
+      await db.recurring_transactions.add({
+        id: 'rec-shared-kos',
+        walletId: 'w-shared',
+        type: 'EXPENSE',
+        amount: 650000,
+        note: 'Bayar Kos Bulanan',
+        payee: 'Kos Putra',
+        tags: ['Kos'],
+        frequency: 'MONTHLY',
+        dayOfMonth: 1,
+        startDate,
+        endDate: startDate + 24 * 60 * 60 * 1000,
+        isActive: true,
+        isDeleted: false,
+        createdAt: startDate,
+        updatedAt: startDate,
+      });
+    };
+
+    // Device A offline generation
+    await seedDevice();
+    await RecurringService.generateDueTransactions();
+    const txsA = await db.transactions.toArray();
+    const linksA = await db.transaction_tags.toArray();
+    expect(txsA).toHaveLength(1);
+    expect(linksA).toHaveLength(1);
+
+    // Wipe DB to simulate Device B offline with the same synced rule/tag/wallet
+    await Promise.all(db.tables.map((table) => table.clear()));
+    await seedDevice();
+    await RecurringService.generateDueTransactions();
+    const txsB = await db.transactions.toArray();
+    const linksB = await db.transaction_tags.toArray();
+    expect(txsB).toHaveLength(1);
+    expect(linksB).toHaveLength(1);
+
+    const uuidV5Regex = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+    expect(txsB[0].id).toBe(txsA[0].id);
+    expect(linksB[0].id).toBe(linksA[0].id);
+    expect(txsA[0].id).toMatch(uuidV5Regex);
+    expect(linksA[0].id).toMatch(uuidV5Regex);
+  });
+
+  it('should not regenerate a recurring occurrence if it was edited or soft-deleted', async () => {
+    const startDate = new Date(2026, 10, 1, 9, 0, 0, 0).getTime(); // Nov 1, 2026
+
+    await db.recurring_transactions.add({
+      id: 'rec-edit-delete',
+      walletId: 'w-default',
+      type: 'EXPENSE',
+      amount: 500000,
+      note: 'Autodebit SIP Bibit',
+      tags: ['Investasi'],
+      frequency: 'MONTHLY',
+      dayOfMonth: 1,
+      startDate,
+      endDate: startDate + 24 * 60 * 60 * 1000,
+      isActive: true,
+      isDeleted: false,
+      createdAt: startDate,
+      updatedAt: startDate,
+    });
+
+    const firstRun = await RecurringService.generateDueTransactions();
+    expect(firstRun.generatedCount).toBe(1);
+
+    const [generatedTx] = await db.transactions.toArray();
+
+    // Case 1: User edits amount & note, and rule.lastGeneratedDate is stale/unset
+    await db.transactions.update(generatedTx.id!, {
+      amount: 525000,
+      note: 'Autodebit SIP Bibit (Adjusted)',
+    });
+    await db.recurring_transactions.update('rec-edit-delete', { lastGeneratedDate: undefined });
+
+    const afterEditRun = await RecurringService.generateDueTransactions();
+    expect(afterEditRun.generatedCount).toBe(0);
+    expect(await db.transactions.count()).toBe(1);
+
+    // Case 2: User soft-deletes the generated transaction
+    await db.transactions.update(generatedTx.id!, { isDeleted: true });
+    await db.recurring_transactions.update('rec-edit-delete', { lastGeneratedDate: undefined });
+
+    const afterDeleteRun = await RecurringService.generateDueTransactions();
+    expect(afterDeleteRun.generatedCount).toBe(0);
+    expect(await db.transactions.count()).toBe(1);
   });
 });

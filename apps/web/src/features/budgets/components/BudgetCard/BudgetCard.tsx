@@ -1,4 +1,5 @@
 import { type TagBudgetProgress } from '../../services/budget.service';
+import SensitiveAmount from '../../../../components/common/SensitiveAmount';
 import { cn } from '../../../../utils/cn';
 import { Tag as TagIcon, Edit2, Trash2, AlertTriangle, AlertCircle } from 'lucide-react';
 
@@ -9,14 +10,6 @@ interface BudgetCardProps {
 }
 
 export default function BudgetCard({ item, onEdit, onDelete }: BudgetCardProps) {
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(Math.abs(amount));
-  };
-
   const clampedPercentage = Math.min(100, Math.max(0, item.percentage));
 
   return (
@@ -50,7 +43,7 @@ export default function BudgetCard({ item, onEdit, onDelete }: BudgetCardProps) 
               {item.tagName}
             </span>
             <span className="text-[11px] font-medium text-muted-foreground">
-              Limit: <span className="font-mono font-tabular">{formatCurrency(item.monthlyLimit)}</span>
+              Limit: <span className="font-mono font-tabular"><SensitiveAmount amount={item.monthlyLimit} absolute /></span>
             </span>
           </div>
         </div>
@@ -113,7 +106,7 @@ export default function BudgetCard({ item, onEdit, onDelete }: BudgetCardProps) 
         {/* Bottom row: spent vs remaining metrics */}
         <div className="flex items-center justify-between text-xs font-mono font-tabular mt-0.5">
           <span className="font-semibold text-foreground">
-            {formatCurrency(item.spent)}
+            <SensitiveAmount amount={item.spent} absolute />
             <span className="text-muted-foreground text-[11px] font-normal ml-1">spent</span>
           </span>
 
@@ -129,9 +122,13 @@ export default function BudgetCard({ item, onEdit, onDelete }: BudgetCardProps) 
               )}
             >
               {item.remaining >= 0 ? (
-                `${formatCurrency(item.remaining)} left`
+                <>
+                  <SensitiveAmount amount={item.remaining} absolute /> left
+                </>
               ) : (
-                `+${formatCurrency(item.remaining)} over`
+                <>
+                  <SensitiveAmount amount={item.remaining} absolute prefix="+" /> over
+                </>
               )}
             </span>
             <span

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Calendar, Wallet, CheckCircle2 } from 'lucide-react';
+import { Calendar, Wallet, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { usePreferences } from '../../../context';
 import { getCycleRange, getCurrentCycleDate } from '../../../utils/dateCycle';
 
@@ -9,6 +9,8 @@ export default function PreferencesManager() {
     setStartDayOfMonth,
     isMultiWalletEnabled,
     setIsMultiWalletEnabled,
+    hideAmounts,
+    setHideAmounts,
   } = usePreferences();
 
   // Preview cycle for the current month
@@ -122,6 +124,46 @@ export default function PreferencesManager() {
               />
             </div>
             <span className="sr-only">Toggle Multi-Wallet Mode</span>
+          </button>
+        </div>
+
+        {/* ==================== PRIVACY MODE TOGGLE SETTING ==================== */}
+        <div className="p-4 sm:p-5 rounded-2xl bg-muted/30 border border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+              {hideAmounts ? <EyeOff size={20} /> : <Eye size={20} />}
+            </div>
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-bold text-foreground">
+                Privacy Mode (Hide Amounts)
+              </span>
+              <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">
+                {hideAmounts
+                  ? 'Enabled. All monetary amounts are masked as ••••••. Tap any masked amount to peek for 3 seconds, or press Alt+H to toggle.'
+                  : 'Disabled. Monetary amounts are shown normally. Enable to mask numbers as •••••• (tap to peek 3s, shortcut Alt+H).'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideAmounts}
+            onClick={() => setHideAmounts(!hideAmounts)}
+            className="relative inline-flex items-center min-h-[44px] cursor-pointer self-start sm:self-center shrink-0"
+          >
+            <div
+              className={`w-12 h-7 rounded-full transition-colors duration-200 ease-in-out ${
+                hideAmounts ? 'bg-primary' : 'bg-muted-foreground/30'
+              }`}
+            >
+              <div
+                className={`w-5 h-5 rounded-full bg-white shadow-md transform transition-transform duration-200 ease-in-out mt-1 ${
+                  hideAmounts ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </div>
+            <span className="sr-only">Toggle Privacy Mode</span>
           </button>
         </div>
       </div>

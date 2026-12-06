@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation, Link } from 'react-router-dom';
 import { Wallet, LayoutDashboard, Tags as TagsIcon, PieChart, ChevronLeft, ChevronRight, Cloud, LogOut, Loader2, RefreshCw, Settings, Repeat } from 'lucide-react';
 import ThemeToggle from '../../common/ThemeToggle';
+import PrivacyToggle from '../../common/PrivacyToggle';
 import Tooltip from '../../common/Tooltip';
 import { ConfirmModal } from '../../common/ConfirmModal';
 import { JedanaLogo } from '../../common/Logo';
@@ -24,7 +25,7 @@ export default function Sidebar() {
   const [showResetSyncModal, setShowResetSyncModal] = useState(false);
   const [isResettingSync, setIsResettingSync] = useState(false);
   const { user, isLoading, logout } = useAuth();
-  const { isMultiWalletEnabled } = usePreferences();
+  const { isMultiWalletEnabled, hideAmounts } = usePreferences();
   const { theme } = useTheme();
   const location = useLocation();
 
@@ -234,6 +235,9 @@ export default function Sidebar() {
               </a>
             </Tooltip>
           )}
+          <Tooltip content={hideAmounts ? 'Show Amounts (Alt+H)' : 'Hide Amounts (Alt+H)'} enabled={!isSidebarOpen}>
+            <PrivacyToggle variant="sidebar" isSidebarOpen={isSidebarOpen} />
+          </Tooltip>
           <Tooltip content={isDark ? 'Light Mode' : 'Dark Mode'} enabled={!isSidebarOpen}>
             <ThemeToggle isSidebarOpen={isSidebarOpen} />
           </Tooltip>

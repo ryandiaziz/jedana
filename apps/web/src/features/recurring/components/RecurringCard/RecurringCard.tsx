@@ -1,5 +1,6 @@
 import { type RecurringTransaction } from '@jedana/shared';
 import { WalletService } from '../../../wallets/services/wallet.service';
+import SensitiveAmount from '../../../../components/common/SensitiveAmount';
 import { cn } from '../../../../utils/cn';
 import {
   Calendar,
@@ -26,14 +27,6 @@ export default function RecurringCard({
 }: RecurringCardProps) {
   const wallets = WalletService.useWallets() || [];
   const wallet = wallets.find((w) => w.id === item.walletId);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('id-ID', {
-      style: 'currency',
-      currency: 'IDR',
-      minimumFractionDigits: 0,
-    }).format(amount);
-  };
 
   const getFrequencyLabel = () => {
     switch (item.frequency) {
@@ -148,8 +141,7 @@ export default function RecurringCard({
             item.type === 'INCOME' ? "text-success" : "text-foreground"
           )}
         >
-          {item.type === 'INCOME' ? '+' : '-'}
-          {formatCurrency(item.amount)}
+          <SensitiveAmount amount={item.amount} prefix={item.type === 'INCOME' ? '+' : '-'} />
         </div>
       </div>
 
